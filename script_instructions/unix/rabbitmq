@@ -1,0 +1,63 @@
+wget https://packages.erlang-solutions.com/erlang/esl-erlang/FLAVOUR_1_general/erlang_20.2.2-1~centos~7_amd64.rpm
+yum install erlang.x86_64
+yum install rabbitmq-server-3.7.3-1.el7.noarch.rpm
+systemctl start rabbitmq
+
+wget https://dl.bintray.com/rabbitmq/all/rabbitmq-server/3.7.3/rabbitmq-server-3.7.3-1.el7.noarch.rpm
+
+
+[rabbitmq-erlang]
+name=rabbitmq-erlang
+baseurl=https://dl.bintray.com/rabbitmq/rpm/erlang/20/el/7
+gpgcheck=1
+gpgkey=https://dl.bintray.com/rabbitmq/Keys/rabbitmq-release-signing-key.asc
+repo_gpgcheck=0
+enabled=1
+
+
+
+rabbitmq-plugins enable rabbitmq_management
+rabbitmqctl add_user admin P@ssword
+rabbitmqctl set_permissions -p /admin ".*" ".*" ".*"
+rabbitmqctl set_user admin administrator
+rabbitmqctl set_user_tags admin administrator
+
+# import definitiions from another server
+curl -u user:$PASS -X GET http://another_sever:15672/api/definitions > another_sever.json
+cp another_sever.json /var/another_sever
+rabbitmqctl import_definitions another_sever.json
+
+# show consumers by queues
+rabbitmqadmin -N node_from_config list consumers queue.name channel_details.user activity_status channel_details.connection_name
+
+### migrate definitions from old rabbit to new one
+
+for us this should migrate users
+
+and queues which we should delete before put new server to prod
+
+```bash
+curl -u core:$PASS -X GET http://OLD_RABBIT:15672/api/definitions | jq . > /var/lib/rabbitmq/definitions.json
+sed -i "s/OLD_RABBIT/NEW_RABBIT/g" /var/lib/rabbitmq/definitions.json
+rabbitmqctl import_definitions definitions.json
+rm /var/lib/rabbitmq/definitions.json
+#delete queues
+for i in `rabbitmqctl list_queues | awk '{print $1}' | grep -vE "Timeout|Listing|name"`; do rabbitmqctl delete_queue $i ; done
+```
+
+### Check exist alarms for rabbitmq
+
+```bash
+$ rabbitmqctl status
+...
+Alarms
+(none)
+```
+
+# get message from one queue and push to another_queue
+rabbitmqadmin --node "oneserver" get queue=myqueue count=2 ackmode=ack_requeue_true | grep myqueue | awk -F '|' '{print $5}' | rabbitmqadmin --node "oneserver" publish myqueue_another
+# ackmode
+#     <option value="ack_requeue_false">Ack message requeue false</option>
+#     <option value="ack_requeue_true">Nack message requeue true</option>
+#     <option value="reject_requeue_false">Reject requeue false</option>
+#     <option value="reject_requeue_true">Reject requeue true</option>
