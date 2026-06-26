@@ -2,3 +2,21 @@
 $(command -v python2 || command -v python2.7 || command -v python2.6) -c "import BaseHTTPServer, SimpleHTTPServer; \
 s = BaseHTTPServer.HTTPServer(('', 80), SimpleHTTPServer.SimpleHTTPRequestHandler); \
 s.serve_forever()"
+
+# simplest
+python3 -m http.server 80
+
+
+python3 -c "from http.server import BaseHTTPRequestHandler,HTTPServer\nclass H(BaseHTTPRequestHandler):\n def do_GET(self):\n self.send_response(200);self.send_header('Content-Type','text/plain');self.end_headers();self.wfile.write(b'Hello World')\nHTTPServer(('0.0.0.0',8000),H).serve_forever()"
+
+python3 -c " \
+from http.server import BaseHTTPRequestHandler,HTTPServer \n
+class H(BaseHTTPRequestHandler):
+  def do_GET(self): \
+    self.send_response(200) \
+    self.send_header('Content-Type','text/plain'); \
+    self.end_headers(); \
+    self.wfile.write(b'Hello World') \
+HTTPServer(('0.0.0.0',8000),H).serve_forever()"
+
+HTTPServer(('0.0.0.0',8000),BaseHTTPRequestHandler).serve_forever()"
